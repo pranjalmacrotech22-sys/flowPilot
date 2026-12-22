@@ -64,7 +64,7 @@ describe('Phase 4 Dashboard & read-only APIs', () => {
     });
     expect(res.body.data.usage.plan).toBe('free');
     expect(res.body.data.usage.websiteLimit).toBe(1);
-    expect(res.body.data.usage.aiRecommendationsEnabled).toBe(false);
+    expect(res.body.data.usage.aiRecommendationsEnabled).toBe(true);
     expect(res.body.data.recentAudits).toEqual([]);
     expect(res.body.data.websites).toEqual([]);
   });
@@ -181,7 +181,7 @@ describe('Phase 4 Dashboard & read-only APIs', () => {
       .get('/api/v1/recommendations')
       .set('Authorization', `Bearer ${userB.token}`);
     expect(recB.status).toBe(200);
-    expect(recB.body.data.aiEnabled).toBe(false);
+    expect(recB.body.data.aiEnabled).toBe(true);
     expect(recB.body.data.items).toHaveLength(0);
   });
 

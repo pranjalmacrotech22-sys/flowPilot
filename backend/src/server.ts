@@ -2,13 +2,15 @@ import http from 'node:http';
 import { app } from './app';
 import { connectDatabase, disconnectDatabase } from './config/database';
 import { env } from './config/env';
+import { startBackgroundJobs, stopBackgroundJobs } from './jobs/worker';
 
 let server: http.Server | undefined;
 let isShuttingDown = false;
 
 async function startServer(): Promise<void> {
+  let dbConnected = false;
   try {
-    await connectDatabase();
+    dbConnected = await connectDatabase();
   } catch {
     console.warn(
       '[server] Starting HTTP server without MongoDB connection. Check MONGODB_URI and network access.',
@@ -17,9 +19,17 @@ async function startServer(): Promise<void> {
 
   server = app.listen(env.PORT, () => {
     console.info(
-      `[server] FlowPilot API listening on http://localhost:${env.PORT} (${env.NODE_ENV})`,
+      `[server] FlowPilot API listening on http://localhost:${env.PORT} (${env.NODE_ENV}, role=${env.JOB_PROCESS_ROLE})`,
     );
   });
+
+  if (dbConnected && env.ENABLE_BACKGROUND_JOBS && env.JOB_PROCESS_ROLE !== 'api') {
+    try {
+      await startBackgroundJobs();
+    } catch (error) {
+      console.error('[server] Failed to start background jobs:', error);
+    }
+  }
 }
 
 async function shutdown(signal: string): Promise<void> {
@@ -49,6 +59,7 @@ async function shutdown(signal: string): Promise<void> {
       });
     }
 
+    await stopBackgroundJobs();
     await disconnectDatabase();
     clearTimeout(forceExitTimer);
     console.info('[server] Graceful shutdown complete.');

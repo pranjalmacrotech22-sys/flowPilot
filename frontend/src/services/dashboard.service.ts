@@ -100,6 +100,19 @@ export async function deleteWebsiteRequest(id: string): Promise<void> {
   await apiClient.delete(`/websites/${id}`);
 }
 
+export async function triggerWebsiteAuditRequest(id: string): Promise<{
+  reused: boolean;
+  auditRun: { id: string; status: AuditRunStatus; scheduledFor: string };
+}> {
+  const res = await apiClient.post<
+    ApiSuccessResponse<{
+      reused: boolean;
+      auditRun: { id: string; status: AuditRunStatus; scheduledFor: string };
+    }>
+  >(`/websites/${id}/audits`);
+  return res.data.data;
+}
+
 export async function fetchAudits(params: {
   page?: number;
   limit?: number;

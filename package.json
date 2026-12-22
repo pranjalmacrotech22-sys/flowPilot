@@ -11,7 +11,12 @@
     "install:all": "npm install",
     "dev": "concurrently -n backend,frontend -c blue,magenta \"npm run dev --workspace=backend\" \"npm run dev --workspace=frontend\"",
     "dev:backend": "npm run dev --workspace=backend",
+    "dev:api": "npm run dev:api --workspace=backend",
+    "dev:worker": "npm run dev:worker --workspace=backend",
     "dev:frontend": "npm run dev --workspace=frontend",
+    "start:api": "npm run start:api --workspace=backend",
+    "start:worker": "npm run start:worker --workspace=backend",
+    "start:combined": "npm run start:combined --workspace=backend",
     "build": "npm run build --workspace=backend && npm run build --workspace=frontend",
     "build:backend": "npm run build --workspace=backend",
     "build:frontend": "npm run build --workspace=frontend",
@@ -23,7 +28,8 @@
     "typecheck:frontend": "npm run typecheck --workspace=frontend",
     "test": "npm run test --workspace=backend",
     "test:backend": "npm run test --workspace=backend",
-    "seed": "npm run seed --workspace=backend"
+    "seed": "npm run seed --workspace=backend",
+    "seed:admin": "npm run seed:admin --workspace=backend"
   },
   "devDependencies": {
     "concurrently": "^9.1.2"

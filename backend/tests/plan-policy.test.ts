@@ -16,7 +16,7 @@ describe('Centralized subscription plan policy', () => {
     expect(getPlanLimits('free')).toMatchObject({
       maxWebsites: 1,
       minAuditIntervalMinutes: 1440,
-      aiRecommendationsEnabled: false,
+      aiRecommendationsEnabled: true,
       priorityQueue: false,
       jobPriority: JOB_PRIORITIES.STANDARD,
     });
@@ -68,7 +68,7 @@ describe('Centralized subscription plan policy', () => {
   });
 
   it('controls AI recommendation eligibility and Business queue priority', () => {
-    expect(canGenerateAIRecommendations('free')).toBe(false);
+    expect(canGenerateAIRecommendations('free')).toBe(true);
     expect(canGenerateAIRecommendations('pro')).toBe(true);
     expect(canGenerateAIRecommendations('business')).toBe(true);
 

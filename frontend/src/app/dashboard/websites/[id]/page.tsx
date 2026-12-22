@@ -4,7 +4,8 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
-import { ArrowLeft, AlertCircle, History, Sparkles } from 'lucide-react';
+import { ArrowLeft, AlertCircle, History, Play, Sparkles } from 'lucide-react';
+import { toast } from 'sonner';
 import {
   PageHeader,
   RecommendationCard,
@@ -13,7 +14,8 @@ import {
 } from '@/components/dashboard/dashboard-widgets';
 import { EmptyState } from '@/components/shared/empty-state';
 import { ErrorState } from '@/components/shared/error-state';
-import { buttonVariants } from '@/components/ui/button';
+import { Spinner } from '@/components/shared/spinner';
+import { Button, buttonVariants } from '@/components/ui/button';
 import {
   Card,
   CardContent,
@@ -25,7 +27,10 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { ApiClientError } from '@/lib/api-client';
 import { formatDateTime, formatDuration, formatInterval, formatRelativeDate } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import { fetchWebsiteDetail } from '@/services/dashboard.service';
+import {
+  fetchWebsiteDetail,
+  triggerWebsiteAuditRequest,
+} from '@/services/dashboard.service';
 import type { WebsiteDetailResponse } from '@/types/dashboard';
 
 const HealthTrendChart = dynamic(
@@ -43,10 +48,11 @@ export default function WebsiteDetailPage() {
   const [data, setData] = useState<WebsiteDetailResponse | null>(null);
   const [tab, setTab] = useState<TabKey>('overview');
   const [isLoading, setIsLoading] = useState(true);
+  const [isTriggering, setIsTriggering] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    setIsLoading(true);
+  const load = useCallback(async (silent = false) => {
+    if (!silent) setIsLoading(true);
     setError(null);
     try {
       const res = await fetchWebsiteDetail(params.id);
@@ -56,7 +62,7 @@ export default function WebsiteDetailPage() {
         err instanceof ApiClientError ? err.message : 'Unable to load website details.',
       );
     } finally {
-      setIsLoading(false);
+      if (!silent) setIsLoading(false);
     }
   }, [params.id]);
 
@@ -65,6 +71,41 @@ export default function WebsiteDetailPage() {
       void load();
     }
   }, [params.id, load]);
+
+  const activeRun = data?.auditHistory.find(
+    (run) => run.status === 'queued' || run.status === 'running',
+  );
+
+  // Controlled polling while an audit is queued or running (pauses when tab hidden)
+  useEffect(() => {
+    if (!activeRun) return;
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void load(true);
+      }
+    }, 6000);
+    return () => clearInterval(timer);
+  }, [activeRun, load]);
+
+  const handleRunAudit = async () => {
+    if (!data) return;
+    setIsTriggering(true);
+    try {
+      const result = await triggerWebsiteAuditRequest(data.website.id);
+      toast.success(
+        result.reused
+          ? 'An audit is already queued or in progress.'
+          : 'Audit queued for background execution.',
+      );
+      await load(true);
+    } catch (err) {
+      toast.error(
+        err instanceof ApiClientError ? err.message : 'Could not queue audit.',
+      );
+    } finally {
+      setIsTriggering(false);
+    }
+  };
 
   if (isLoading) {
     return (
@@ -115,8 +156,43 @@ export default function WebsiteDetailPage() {
       <PageHeader
         title={website.name}
         description={`${website.url} · ${formatInterval(website.scheduleIntervalMinutes)} · Last audit: ${formatRelativeDate(website.lastAuditAt)}`}
-        actions={<StatusBadge status={website.status} />}
+        actions={
+          <div className="flex items-center gap-2">
+            <StatusBadge status={website.status} />
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={isTriggering || website.status !== 'active' || Boolean(activeRun)}
+              onClick={() => void handleRunAudit()}
+            >
+              {isTriggering ? (
+                <Spinner label="Queueing audit" />
+              ) : (
+                <Play className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              {activeRun
+                ? activeRun.status === 'running'
+                  ? 'Audit running...'
+                  : 'Audit queued'
+                : 'Run audit'}
+            </Button>
+          </div>
+        }
       />
+
+      {activeRun ? (
+        <div
+          role="status"
+          className="flex items-center gap-2.5 rounded-md border border-primary/20 bg-primary/5 px-4 py-3 text-sm text-foreground"
+        >
+          <Spinner className="text-primary" label="Background audit active" />
+          <span>
+            {activeRun.status === 'running'
+              ? 'Audit in progress. Results will appear automatically when completed.'
+              : 'Audit queued. Waiting for an available background worker.'}
+          </span>
+        </div>
+      ) : null}
 
       <div className="flex gap-1 overflow-x-auto border-b border-border" role="tablist">
         {tabs.map((t) => (

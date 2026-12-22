@@ -530,11 +530,16 @@ export async function getAuditDetail(userId: string, auditId: string) {
     report: report
       ? {
           id: report._id.toString(),
+          auditedUrl: report.auditedUrl ?? null,
+          schemaVersion: report.schemaVersion,
+          scoringVersion: report.scoringVersion,
           overallScore: report.overallScore,
           categoryScores: report.categoryScores,
+          coverage: report.coverage ?? null,
           summary: report.summary,
           pages: report.pages,
           issues: report.issues,
+          limitations: report.limitations ?? [],
           createdAt: report.createdAt,
         }
       : null,

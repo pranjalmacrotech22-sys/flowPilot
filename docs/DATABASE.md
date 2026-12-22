@@ -153,10 +153,7 @@ Only `status = 'active'` grants paid entitlements; all other paid lifecycle stat
 
 ## Historical AI Recommendation Visibility Policy
 
-When a user downgrades from **Pro** or **Business** to **Free**:
-- **New AI generation** is blocked (`canGenerateAIRecommendations('free') === false`).
-- **Previously generated** `AIRecommendation` documents remain preserved in MongoDB (never deleted on downgrade).
-- Historical recommendations remain readable as read-only records of past paid audits in future UI phases, clearly labeled as historical; re-running AI generation requires upgrading back to Pro or Business.
+AI recommendations are currently enabled across all plans (`free`, `pro`, and `business`) via `PLAN_CONFIG` in `backend/src/constants/plans.ts` (`canGenerateAIRecommendations('free') === true`). Previously generated `AIRecommendation` documents are always preserved in MongoDB on plan changes. If a deployment later disables AI on the Free tier, historical recommendations remain readable as read-only records of past audits.
 
 ## AuditRun Lifecycle
 

@@ -21,6 +21,12 @@ export interface IRecommendationItem {
   relatedIssueCodes: string[];
 }
 
+export interface IAIUsageMetadata {
+  inputTokens: number | null;
+  outputTokens: number | null;
+  totalTokens: number | null;
+}
+
 export interface IAIRecommendation {
   auditReportId: Types.ObjectId;
   auditRunId: Types.ObjectId;
@@ -29,10 +35,17 @@ export interface IAIRecommendation {
   provider: string;
   model: string;
   promptVersion: string;
+  schemaVersion?: string;
+  inputHash?: string | null;
   status: AIRecommendationStatus;
   summary: string | null;
+  quickWins?: string[];
   recommendations: IRecommendationItem[];
   attemptCount: number;
+  nextRetryAt?: Date | null;
+  durationMs?: number | null;
+  usageMetadata?: IAIUsageMetadata | null;
+  errorCode?: string | null;
   errorMessage: string | null;
   generatedAt: Date | null;
   createdAt: Date;
@@ -95,6 +108,16 @@ const aiRecommendationSchema = new Schema<IAIRecommendation>(
       trim: true,
       default: '1.0.0',
     },
+    schemaVersion: {
+      type: String,
+      trim: true,
+      default: '1.0.0',
+    },
+    inputHash: {
+      type: String,
+      trim: true,
+      default: null,
+    },
     status: {
       type: String,
       enum: AI_RECOMMENDATION_STATUSES,
@@ -107,6 +130,10 @@ const aiRecommendationSchema = new Schema<IAIRecommendation>(
       maxlength: 2000,
       default: null,
     },
+    quickWins: {
+      type: [String],
+      default: [],
+    },
     recommendations: {
       type: [recommendationItemSchema],
       default: [],
@@ -116,6 +143,32 @@ const aiRecommendationSchema = new Schema<IAIRecommendation>(
       default: 0,
       min: 0,
       required: true,
+    },
+    nextRetryAt: {
+      type: Date,
+      default: null,
+    },
+    durationMs: {
+      type: Number,
+      min: 0,
+      default: null,
+    },
+    usageMetadata: {
+      type: new Schema<IAIUsageMetadata>(
+        {
+          inputTokens: { type: Number, default: null },
+          outputTokens: { type: Number, default: null },
+          totalTokens: { type: Number, default: null },
+        },
+        { _id: false },
+      ),
+      default: null,
+    },
+    errorCode: {
+      type: String,
+      trim: true,
+      maxlength: 100,
+      default: null,
     },
     errorMessage: {
       type: String,

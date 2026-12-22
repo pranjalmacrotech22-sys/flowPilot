@@ -308,10 +308,10 @@ export default function DashboardOverviewPage() {
         </Card>
       </div>
 
-      {effectivePlan === 'free' ? (
+      {overview && !overview.usage.aiRecommendationsEnabled ? (
         <UpgradePrompt
           title="Unlock AI recommendations"
-          description="AI-generated SEO, performance, and accessibility fixes are available on Pro and Business plans."
+          description="AI-generated SEO, performance, and accessibility fixes are available on eligible plans."
           ctaLabel="View billing plans"
         />
       ) : (

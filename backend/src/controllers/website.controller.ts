@@ -1,6 +1,8 @@
 import type { Request } from 'express';
 import { HTTP_STATUS } from '../constants/http';
 import { listAudits } from '../services/dashboard.service';
+import { enqueueAuditJob } from '../jobs/agenda.config';
+import { queueManualAudit } from '../jobs/services/scheduler.service';
 import { validatePublicWebsite } from '../services/website-validation.service';
 import {
   createVerifiedWebsite,
@@ -68,4 +70,28 @@ export const listWebsiteAuditsController = asyncHandler(async (req, res) => {
     websiteId: String(req.params.id),
   });
   sendSuccess(res, HTTP_STATUS.OK, 'Website audit history retrieved', data);
+});
+
+export const triggerWebsiteAuditController = asyncHandler(async (req, res) => {
+  const result = await queueManualAudit(requireUserId(req), String(req.params.id));
+  await enqueueAuditJob(result.auditRun._id.toString(), result.auditRun.priority);
+
+  sendSuccess(
+    res,
+    202,
+    result.reused
+      ? 'An audit is already queued or running for this website.'
+      : 'Audit queued for background execution.',
+    {
+      reused: result.reused,
+      auditRun: {
+        id: result.auditRun._id.toString(),
+        websiteId: result.auditRun.websiteId.toString(),
+        status: result.auditRun.status,
+        priority: result.auditRun.priority,
+        scheduledFor: result.auditRun.scheduledFor,
+        attemptCount: result.auditRun.attemptCount,
+      },
+    },
+  );
 });

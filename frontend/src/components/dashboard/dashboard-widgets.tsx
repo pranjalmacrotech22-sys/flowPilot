@@ -139,7 +139,7 @@ export function ScoreRing({
 export function StatusBadge({
   status,
 }: {
-  status: AuditRunStatus | WebsiteStatus | IssueSeverity;
+  status: AuditRunStatus | WebsiteStatus | IssueSeverity | string;
 }) {
   const variantMap: Record<
     string,
@@ -147,11 +147,19 @@ export function StatusBadge({
   > = {
     active: 'success',
     completed: 'success',
+    successful: 'success',
     running: 'default',
+    processing: 'default',
     queued: 'warning',
+    pending: 'warning',
     paused: 'warning',
+    past_due: 'warning',
     failed: 'destructive',
+    disabled: 'destructive',
+    expired: 'destructive',
     cancelled: 'neutral',
+    refunded: 'neutral',
+    skipped: 'neutral',
     critical: 'destructive',
     high: 'destructive',
     medium: 'warning',
@@ -161,7 +169,7 @@ export function StatusBadge({
 
   return (
     <Badge variant={variantMap[status] ?? 'neutral'} className="capitalize">
-      {status}
+      {status.replace(/_/g, ' ')}
     </Badge>
   );
 }

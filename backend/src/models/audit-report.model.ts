@@ -80,17 +80,27 @@ export interface IAuditReportSummary {
   sitemapXml: ICrawlFileFinding;
 }
 
+export interface IAuditCoverage {
+  pagesAttempted: number;
+  pagesSucceeded: number;
+  pagesFailed: number;
+  rulesMeasured: number;
+}
+
 export interface IAuditReport {
   auditRunId: Types.ObjectId;
   websiteId: Types.ObjectId;
   userId: Types.ObjectId;
+  auditedUrl?: string | null;
   schemaVersion: string;
   scoringVersion: string;
   overallScore: number;
   categoryScores: ICategoryScores;
+  coverage?: IAuditCoverage;
   summary: IAuditReportSummary;
   pages: IAuditedPage[];
   issues: IAuditIssue[];
+  limitations?: string[];
   createdAt: Date;
   updatedAt: Date;
 }
@@ -223,6 +233,12 @@ const auditReportSchema = new Schema<IAuditReport>(
       ref: 'User',
       required: true,
     },
+    auditedUrl: {
+      type: String,
+      trim: true,
+      maxlength: 2048,
+      default: null,
+    },
     schemaVersion: {
       type: String,
       required: true,
@@ -240,9 +256,25 @@ const auditReportSchema = new Schema<IAuditReport>(
       type: categoryScoresSchema,
       required: true,
     },
+    coverage: {
+      type: new Schema<IAuditCoverage>(
+        {
+          pagesAttempted: { type: Number, min: 0, default: 0 },
+          pagesSucceeded: { type: Number, min: 0, default: 0 },
+          pagesFailed: { type: Number, min: 0, default: 0 },
+          rulesMeasured: { type: Number, min: 0, default: 0 },
+        },
+        { _id: false },
+      ),
+      default: undefined,
+    },
     summary: {
       type: auditReportSummarySchema,
       required: true,
+    },
+    limitations: {
+      type: [String],
+      default: undefined,
     },
     pages: {
       type: [auditedPageSchema],

@@ -28,7 +28,7 @@ interface AuthContextValue {
   subscription: AuthSubscription | null;
   isLoading: boolean;
   isAuthenticated: boolean;
-  login: (payload: LoginPayload) => Promise<void>;
+  login: (payload: LoginPayload) => Promise<AuthUser>;
   register: (payload: RegisterPayload) => Promise<void>;
   logout: () => Promise<void>;
   logoutAll: () => Promise<void>;
@@ -113,6 +113,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setUser(session.user);
       setSubscription(session.subscription);
       broadcastEvent('login');
+      return session.user;
     },
     [broadcastEvent],
   );

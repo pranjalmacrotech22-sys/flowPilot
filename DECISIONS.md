@@ -112,3 +112,30 @@ This document records the key architectural and technology choices made for **Fl
 - **Soft deletion:** Sets `deletedAt`, pauses monitoring, cancels queued `AuditRun` jobs, releases active quota immediately, and retains audit history.
 - **SSRF defense & DNS rebinding protection:** `secure-http-client.service.ts` resolves all DNS records via `dns.promises.lookup`, validates every IP via `ipaddr.js` (`range() === 'unicast'`, unwrapping IPv4-mapped IPv6), and pins the validated IP into Node's `http`/`https` `lookup` callback while preserving TLS SNI and certificate verification. Redirects are manually validated hop-by-hop (max 5).
 - **Optimistic UI:** Pause/resume updates optimistically with rollback on API errors; website creation waits for verified backend confirmation before displaying success.
+
+## 17. Website Audit Engine Decisions (Phase 7)
+
+- **Cheerio + direct HTTP over headless browsers:** Lightweight, fast, free-tier friendly, and avoids Chromium memory overhead. Clearly documented that client-side JS-rendered content and browser Core Web Vitals (LCP/INP/CLS) are not measured.
+- **Crawl caps:** Homepage + up to 5 internal pages (6 total), concurrency 2, 10s request timeout, 2 MB HTML cap, 512 KB robots.txt cap, max 5 redirects.
+- **robots.txt & sitemap.xml:** Honors `FlowPilotBot` directives before fetching pages; parses XML with `processEntities: false` to block XXE.
+- **Deterministic weighted scoring:** SEO 35%, Performance 25%, Accessibility 20%, Technical Health 20%. Unmeasured/non-applicable rules are excluded from denominators.
+- **Idempotent persistence:** One `AuditReport` per `AuditRun` (`auditRunId` unique index); website `latestOverallScore` updates only when the run is not stale relative to `lastAuditAt`.
+- **PageSpeed Insights omitted:** Direct HTTP measurements avoid external quota flakiness for the assessment.
+
+## 18. Persistent Background Jobs & Scheduling Decisions (Phase 8)
+
+- **Agenda + MongoDB:** Avoids Redis infrastructure overhead and fits free-tier constraints while persisting schedules across restarts.
+- **Process roles:** Supports `combined` (local dev / single-service hosting), `api`, and `worker` modes.
+- **Coalesced catch-up scheduling:** Missed intervals during downtime coalesce into one catch-up run (`nextAuditAt = now + interval`) instead of flooding the queue.
+- **Locking & fencing tokens:** Application-level `lockOwner`, `lockedUntil`, heartbeat renewal (`30s`), and monotonically increasing `lockVersion` prevent stale workers from overwriting recovered runs.
+- **Explicit retries:** Transient failures retry up to 3 attempts with persisted `nextRetryAt` and exponential backoff (`60s` → `120s`, max `900s`) plus `0–20%` jitter.
+- **Manual audit policy:** `POST /websites/:id/audits` returns `202 Accepted`, reuses active queued/running runs, and enforces plan minimum intervals.
+- **Scaling note:** At 10,000 users, MongoDB job polling becomes the first bottleneck; migrate workers to separate processes with partitioned queues.
+
+## 19. AI Recommendations Architecture Decisions (Phase 9)
+
+- **Gemini + Groq provider abstraction:** Supports official `@google/genai` (`gemini-2.5-flash`) as primary and Groq free-tier (`llama-3.3-70b-versatile`) via `AI_PROVIDER=groq` using the user's configured free key. Never silently switches to paid billing.
+- **Structured audit report input (no raw HTML):** Dramatically reduces tokens, eliminates unnecessary PII/markup exposure, and anchors recommendations strictly to measured findings.
+- **Prompt injection & hallucination controls:** Versioned system prompt treats website fields as untrusted data; Zod validates JSON output and strips any `relatedIssueCodes` not present in the actual report.
+- **MongoDB caching by `inputHash`:** Reuses completed recommendations for identical `(auditReportId, inputHash, promptVersion)` without needing Redis.
+- **Separate AI concurrency:** `AI_WORKER_CONCURRENCY=1` prevents slow or rate-limited AI calls from blocking core website audits.

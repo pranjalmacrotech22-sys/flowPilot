@@ -85,6 +85,22 @@ export const getAuditDetailController = asyncHandler(async (req, res) => {
   sendSuccess(res, HTTP_STATUS.OK, 'Audit details retrieved', data);
 });
 
+export const getAuditReportController = asyncHandler(async (req, res) => {
+  const data = await getAuditDetail(requireUserId(req), String(req.params.id));
+  sendSuccess(res, HTTP_STATUS.OK, 'Audit report retrieved', {
+    audit: data.audit,
+    report: data.report,
+  });
+});
+
+export const getWebsiteLatestReportController = asyncHandler(async (req, res) => {
+  const data = await getWebsiteDetail(requireUserId(req), String(req.params.id));
+  sendSuccess(res, HTTP_STATUS.OK, 'Latest website report retrieved', {
+    website: data.website,
+    report: data.latestReport,
+  });
+});
+
 export const listRecommendationsController = asyncHandler(async (req, res) => {
   const page = Number(req.query.page ?? 1);
   const limit = Number(req.query.limit ?? 10);

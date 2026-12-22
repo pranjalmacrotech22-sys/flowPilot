@@ -60,7 +60,7 @@ describe('Phase 5 Subscription Billing & Webhook Security', () => {
       demoMonthlyPriceMinor: 0,
       maxWebsites: 1,
       minAuditIntervalMinutes: 1440,
-      aiRecommendationsEnabled: false,
+      aiRecommendationsEnabled: true,
       priorityQueue: false,
     });
     expect(plans.find((p) => p.plan === 'pro')).toMatchObject({

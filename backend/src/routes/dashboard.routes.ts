@@ -4,7 +4,9 @@ import {
   billingUsageController,
   dashboardOverviewController,
   getAuditDetailController,
+  getAuditReportController,
   getWebsiteDetailController,
+  getWebsiteLatestReportController,
   healthTrendsController,
   listAuditsController,
   listRecommendationsController,
@@ -12,11 +14,18 @@ import {
   recentAuditsController,
 } from '../controllers/dashboard.controller';
 import {
+  getAuditAIController,
+  getWebsiteAIHistoryController,
+  getWebsiteLatestAIController,
+  triggerAuditAIController,
+} from '../controllers/ai.controller';
+import {
   createWebsiteController,
   deleteWebsiteController,
   listWebsiteAuditsController,
   pauseWebsiteController,
   resumeWebsiteController,
+  triggerWebsiteAuditController,
   updateWebsiteController,
   validateWebsiteUrlController,
 } from '../controllers/website.controller';
@@ -72,11 +81,28 @@ websitesRouter.delete('/:id', validateRequest(idParamSchema), deleteWebsiteContr
 websitesRouter.post('/:id/pause', validateRequest(idParamSchema), pauseWebsiteController);
 websitesRouter.post('/:id/resume', validateRequest(idParamSchema), resumeWebsiteController);
 websitesRouter.get('/:id/audits', validateRequest(idParamSchema), listWebsiteAuditsController);
+websitesRouter.post(
+  '/:id/audits',
+  authRateLimiter,
+  validateRequest(idParamSchema),
+  triggerWebsiteAuditController,
+);
+websitesRouter.get('/:id/latest-report', validateRequest(idParamSchema), getWebsiteLatestReportController);
+websitesRouter.get('/:id/ai/latest', validateRequest(idParamSchema), getWebsiteLatestAIController);
+websitesRouter.get('/:id/ai/history', validateRequest(idParamSchema), getWebsiteAIHistoryController);
 
 export const auditsRouter = Router();
 auditsRouter.use(authenticate, requireActiveAccount);
 auditsRouter.get('/', validateRequest(listAuditsQuerySchema), listAuditsController);
 auditsRouter.get('/:id', validateRequest(idParamSchema), getAuditDetailController);
+auditsRouter.get('/:id/report', validateRequest(idParamSchema), getAuditReportController);
+auditsRouter.get('/:id/ai', validateRequest(idParamSchema), getAuditAIController);
+auditsRouter.post(
+  '/:id/ai/generate',
+  authRateLimiter,
+  validateRequest(idParamSchema),
+  triggerAuditAIController,
+);
 
 export const recommendationsRouter = Router();
 recommendationsRouter.use(authenticate, requireActiveAccount);

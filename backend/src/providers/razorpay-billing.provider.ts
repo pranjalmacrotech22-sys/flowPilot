@@ -29,6 +29,42 @@ function getPlanId(plan: Exclude<SubscriptionPlan, 'free'>): string {
   return planId;
 }
 
+function mapRazorpayError(error: unknown, fallbackMessage: string): AppError {
+  if (error instanceof AppError) {
+    return error;
+  }
+
+  const rzpError = error as {
+    statusCode?: number;
+    error?: { description?: string; code?: string };
+  } | null;
+
+  const statusCode = rzpError?.statusCode;
+  const description = rzpError?.error?.description;
+
+  if (statusCode === 401) {
+    return new AppError(
+      'Razorpay authentication failed. Verify RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in backend/.env.',
+      HTTP_STATUS.SERVICE_UNAVAILABLE,
+      ERROR_CODES.INTERNAL_ERROR,
+    );
+  }
+
+  if (description) {
+    return new AppError(
+      `Razorpay error: ${description}`,
+      HTTP_STATUS.BAD_REQUEST,
+      ERROR_CODES.BAD_REQUEST,
+    );
+  }
+
+  return new AppError(
+    fallbackMessage,
+    HTTP_STATUS.SERVICE_UNAVAILABLE,
+    ERROR_CODES.INTERNAL_ERROR,
+  );
+}
+
 export class RazorpayBillingProvider implements BillingProvider {
   public readonly name = 'razorpay' as const;
   public readonly isMock = false;
@@ -74,24 +110,28 @@ export class RazorpayBillingProvider implements BillingProvider {
     const providerPlanId = getPlanId(input.plan);
     const planConfig = PLAN_CONFIG[input.plan];
 
-    const created = await client.subscriptions.create({
-      plan_id: providerPlanId,
-      total_count: 12,
-      customer_notify: 0,
-      notes: {
-        userId: input.userId,
-        plan: input.plan,
-        email: input.email,
-      },
-    });
+    try {
+      const created = await client.subscriptions.create({
+        plan_id: providerPlanId,
+        total_count: 12,
+        customer_notify: 0,
+        notes: {
+          userId: input.userId,
+          plan: input.plan,
+          email: input.email,
+        },
+      });
 
-    return {
-      providerSubscriptionId: created.id,
-      providerPlanId,
-      amount: planConfig.demoMonthlyPriceMinor,
-      currency: env.BILLING_CURRENCY,
-      shortUrl: created.short_url ?? null,
-    };
+      return {
+        providerSubscriptionId: created.id,
+        providerPlanId,
+        amount: planConfig.demoMonthlyPriceMinor,
+        currency: env.BILLING_CURRENCY,
+        shortUrl: created.short_url ?? null,
+      };
+    } catch (error) {
+      throw mapRazorpayError(error, 'Failed to create Razorpay subscription');
+    }
   }
 
   async fetchSubscription(

@@ -144,7 +144,12 @@ export default function AuditsPage() {
                           {formatDateTime(audit.completedAt ?? audit.createdAt)}
                         </td>
                         <td className="py-3.5 text-right font-semibold tabular-nums">
-                          {audit.overallScore === null ? '—' : `${audit.overallScore}/100`}
+                          <Link
+                            href={`/dashboard/audits/${audit.id}`}
+                            className="text-primary hover:underline"
+                          >
+                            {audit.overallScore === null ? 'View' : `${audit.overallScore}/100`}
+                          </Link>
                         </td>
                       </tr>
                     ))}

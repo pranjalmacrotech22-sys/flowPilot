@@ -63,6 +63,52 @@ const envSchema = z.object({
     .trim()
     .optional()
     .transform((value) => (value === '' ? undefined : value)),
+  ENABLE_BACKGROUND_JOBS: z
+    .enum(['true', 'false'])
+    .default('true')
+    .transform((value) => value === 'true'),
+  JOB_PROCESS_ROLE: z.enum(['api', 'worker', 'combined']).default('combined'),
+  JOB_POLL_INTERVAL_MS: z.coerce.number().int().min(1000).default(10_000),
+  SCHEDULER_INTERVAL_SECONDS: z.coerce.number().int().min(15).default(60),
+  AUDIT_WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(10).default(2),
+  AUDIT_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(10).default(3),
+  AUDIT_JOB_LOCK_MS: z.coerce.number().int().min(30_000).default(180_000),
+  AUDIT_LOCK_HEARTBEAT_MS: z.coerce.number().int().min(5_000).default(30_000),
+  AUDIT_EXECUTION_TIMEOUT_MS: z.coerce.number().int().min(10_000).default(90_000),
+  JOB_RECOVERY_INTERVAL_SECONDS: z.coerce.number().int().min(15).default(60),
+  RETRY_BASE_DELAY_MS: z.coerce.number().int().min(1000).default(60_000),
+  RETRY_MAX_DELAY_MS: z.coerce.number().int().min(5000).default(900_000),
+  SCHEDULER_BATCH_SIZE: z.coerce.number().int().min(1).max(500).default(50),
+  MAX_QUEUED_AUDITS_PER_WEBSITE: z.coerce.number().int().min(1).max(3).default(1),
+  AI_PROVIDER: z.enum(['gemini', 'groq']).default('gemini'),
+  AI_ENABLED: z
+    .enum(['true', 'false'])
+    .default('true')
+    .transform((value) => value === 'true'),
+  GEMINI_API_KEY: z
+    .string()
+    .trim()
+    .optional()
+    .transform((value) => (value === '' ? undefined : value)),
+  GEMINI_MODEL: z.string().trim().min(1).default('gemini-2.5-flash'),
+  GROQ_API_KEY: z
+    .string()
+    .trim()
+    .optional()
+    .transform((value) => (value === '' ? undefined : value)),
+  GROQ_MODEL: z.string().trim().min(1).default('openai/gpt-oss-20b'),
+  AI_REQUEST_TIMEOUT_MS: z.coerce.number().int().min(5000).default(45_000),
+  AI_MAX_OUTPUT_TOKENS: z.coerce.number().int().min(256).max(8192).default(4096),
+  AI_MAX_INPUT_CHARS: z.coerce.number().int().min(2000).max(100_000).default(24_000),
+  AI_MAX_RECOMMENDATIONS: z.coerce.number().int().min(1).max(20).default(12),
+  AI_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(5).default(3),
+  AI_WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(5).default(1),
+  AI_RETRY_BASE_DELAY_MS: z.coerce.number().int().min(1000).default(60_000),
+  AI_RETRY_MAX_DELAY_MS: z.coerce.number().int().min(5000).default(900_000),
+  AI_CACHE_ENABLED: z
+    .enum(['true', 'false'])
+    .default('true')
+    .transform((value) => value === 'true'),
 });
 
 const parsedEnv = envSchema.safeParse(process.env);
@@ -89,6 +135,16 @@ if (
 ) {
   throw new Error(
     'Only Razorpay Test Mode keys (starting with rzp_test_) are allowed.',
+  );
+}
+
+if (parsedEnv.data.AUDIT_JOB_LOCK_MS <= parsedEnv.data.AUDIT_EXECUTION_TIMEOUT_MS) {
+  throw new Error('AUDIT_JOB_LOCK_MS must exceed AUDIT_EXECUTION_TIMEOUT_MS.');
+}
+
+if (parsedEnv.data.AUDIT_LOCK_HEARTBEAT_MS >= parsedEnv.data.AUDIT_JOB_LOCK_MS / 2) {
+  throw new Error(
+    'AUDIT_LOCK_HEARTBEAT_MS must be less than half of AUDIT_JOB_LOCK_MS.',
   );
 }
 

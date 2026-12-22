@@ -151,6 +151,30 @@ Full website CRUD, live URL validation, and an SSRF-safe HTTP client are impleme
 - **Endpoints:** `GET /`, `POST /validate`, `POST /`, `GET /:id`, `PATCH /:id`, `DELETE /:id`, `POST /:id/pause`, `POST /:id/resume`, `GET /:id/audits`.
 - **SSRF defense:** `ipaddr.js` public-IP validation across IPv4/IPv6/IPv4-mapped IPv6, mixed DNS rejection, DNS pinning (`lookup` override), TLS verification, manual redirect hops (max 5), timeouts, and decompressed response size caps.
 
+## Website Audit Engine (Phase 7)
+
+FlowPilot implements a modular, SSRF-safe website auditing engine using `cheerio`, `robots-parser`, and `fast-xml-parser`. See [docs/AUDIT-ENGINE.md](docs/AUDIT-ENGINE.md).
+
+- **Report APIs:** `GET /api/v1/audits/:id/report`, `GET /api/v1/websites/:id/latest-report`.
+- **Report UI:** `/dashboard/audits/[id]` (scores, category/severity filters, audited pages, technical findings, measurement limitations).
+- **Development CLI trigger:** `npm run audit --workspace=backend -- <websiteObjectId>`.
+
+## Background Jobs & Automated Scheduling (Phase 8)
+
+FlowPilot uses **Agenda** backed by MongoDB for persistent scheduling, retries, lock recovery, and Business priority queueing. See [docs/BACKGROUND-JOBS.md](docs/BACKGROUND-JOBS.md).
+
+- **Commands:** `npm run dev:api`, `npm run dev:worker`, `npm run start:api`, `npm run start:worker`, `npm run start:combined`.
+- **Manual audit trigger:** `POST /api/v1/websites/:id/audits` (returns `202 Accepted`; enforces plan interval cooldown).
+- **Free-tier note:** Sleeping hosts pause background workers while idle. Missed audits coalesce into a single catch-up run on resume.
+
+## AI Recommendations (Phase 9)
+
+FlowPilot analyzes persisted `AuditReport` records via a pluggable `AIProvider` interface supporting **Google Gemini** (`@google/genai`) and **Groq** free-tier APIs. See [docs/AI-RECOMMENDATIONS.md](docs/AI-RECOMMENDATIONS.md).
+
+- **Endpoints:** `GET /api/v1/audits/:id/ai`, `POST /api/v1/audits/:id/ai/generate`, `GET /api/v1/websites/:id/ai/latest`, `GET /api/v1/websites/:id/ai/history`.
+- **Entitlements:** Disabled on **Free**; enabled on **Pro** & **Business** (priority queue).
+- **Safety:** Never sends raw HTML, sanitizes untrusted metadata, validates JSON with Zod, strips hallucinated issue codes, and caches completed results in MongoDB by `inputHash`.
+
 ## Implementation Status
 
 - [x] Phase 1: Project foundation, design system, health API, testing, CI, docs
@@ -159,4 +183,7 @@ Full website CRUD, live URL validation, and an SSRF-safe HTTP client are impleme
 - [x] Phase 4: Premium SaaS dashboard shell, 8 protected routes, read-only aggregation APIs, reusable widgets, Recharts trends
 - [x] Phase 5: Subscription billing, Razorpay Test Mode provider, mock fallback, raw-body webhooks, idempotency, billing UI
 - [x] Phase 6: Website management, live URL validation, SSRF-safe HTTP client, soft deletion, optimistic pause/resume UI
-- [ ] Phase 7: Website Audit Engine, SEO/Perf/A11y analysis, Agenda scheduler, and Groq AI recommendations
+- [x] Phase 7: Website audit engine, robots.txt & sitemap.xml checks, SEO/Perf/A11y/Tech analyzers, deterministic scorer, report UI
+- [x] Phase 8: Agenda persistent background jobs, automated scheduling, retries, lock recovery, Business priority queue, Run Audit UI
+- [x] Phase 9: AI-powered recommendations (Gemini & Groq providers, prompt-injection hardening, caching, Agenda AI job, APIs)
+- [ ] Phase 10: Admin panel, user management, and system monitoring

@@ -37,9 +37,9 @@ function LoginForm() {
   const onSubmit = async (values: LoginFormValues) => {
     setServerError(null);
     try {
-      await login(values);
+      const signedInUser = await login(values);
       toast.success('Welcome back to FlowPilot');
-      router.push('/dashboard');
+      router.push(signedInUser.role === 'admin' ? '/admin/dashboard' : '/dashboard');
     } catch (error) {
       const message =
         error instanceof ApiClientError

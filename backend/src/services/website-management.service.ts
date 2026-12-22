@@ -153,7 +153,8 @@ export async function createVerifiedWebsite(
         );
       }
 
-      const nextAuditAt = new Date(Date.now() + requestedInterval * 60 * 1000);
+      // Make the newly verified website immediately eligible for the persistent scheduler
+      const nextAuditAt = new Date();
       const [doc] = await Website.create(
         [
           {

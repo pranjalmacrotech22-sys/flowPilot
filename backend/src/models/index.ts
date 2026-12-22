@@ -40,3 +40,19 @@ export {
   type IWebhookEvent,
   type WebhookEventDocument,
 } from './webhook-event.model';
+export {
+  AdminActivity,
+  ADMIN_ACTIONS,
+  ADMIN_TARGET_TYPES,
+  ADMIN_ACTION_OUTCOMES,
+  type IAdminActivity,
+  type AdminAction,
+  type AdminTargetType,
+  type AdminActionOutcome,
+  type AdminActivityDocument,
+} from './admin-activity.model';
+export {
+  WorkerHeartbeat,
+  type IWorkerHeartbeat,
+  type WorkerHeartbeatDocument,
+} from './worker-heartbeat.model';

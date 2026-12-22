@@ -385,7 +385,7 @@ describe('MongoDB models and Phase 2 business rules', () => {
     const pausedCheck = await checkAuditExecutionEntitlement(user._id, newestSite._id);
     expect(pausedCheck.allowed).toBe(false);
     expect(pausedCheck.reason).toBe('website_paused');
-    expect(pausedCheck.aiEnabled).toBe(false);
+    expect(pausedCheck.aiEnabled).toBe(true);
 
     // Upgrading back does NOT auto-reactivate manually paused websites
     const manualSite = insertedSites[1]!;

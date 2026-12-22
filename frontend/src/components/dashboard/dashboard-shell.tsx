@@ -49,7 +49,7 @@ const ACCOUNT_NAV: NavItem[] = [
 ];
 
 const ADMIN_NAV: NavItem[] = [
-  { label: 'Admin Panel', href: '/dashboard/admin', icon: ShieldCheck },
+  { label: 'Admin Panel', href: '/admin/dashboard', icon: ShieldCheck },
 ];
 
 const SIDEBAR_STORAGE_KEY = 'flowpilot.sidebar.collapsed';

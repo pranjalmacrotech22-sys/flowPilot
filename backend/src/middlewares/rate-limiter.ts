@@ -32,3 +32,18 @@ export const authRateLimiter = rateLimit({
     );
   },
 });
+
+export const adminRateLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 120,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: (_req, res) => {
+    sendError(
+      res,
+      HTTP_STATUS.TOO_MANY_REQUESTS,
+      ERROR_CODES.RATE_LIMIT_EXCEEDED,
+      'Too many administrative requests. Please slow down.',
+    );
+  },
+});

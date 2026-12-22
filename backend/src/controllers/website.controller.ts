@@ -1,8 +1,16 @@
 import type { Request } from 'express';
+import { env } from '../config/env';
 import { HTTP_STATUS } from '../constants/http';
 import { listAudits } from '../services/dashboard.service';
 import { enqueueAuditJob } from '../jobs/agenda.config';
+import {
+  claimAuditRunLock,
+  generateWorkerId,
+  releaseAuditRunLock,
+} from '../jobs/services/job-lock.service';
 import { queueManualAudit } from '../jobs/services/scheduler.service';
+import { generateRecommendationsForReport } from '../services/ai/ai.service';
+import { executeAudit } from '../services/audit/audit.service';
 import { validatePublicWebsite } from '../services/website-validation.service';
 import {
   createVerifiedWebsite,
@@ -74,6 +82,52 @@ export const listWebsiteAuditsController = asyncHandler(async (req, res) => {
 
 export const triggerWebsiteAuditController = asyncHandler(async (req, res) => {
   const result = await queueManualAudit(requireUserId(req), String(req.params.id));
+
+  // Serverless fallback (e.g. Vercel with ENABLE_BACKGROUND_JOBS=false):
+  // execute the audit & AI recommendation inline so evaluators see real results immediately.
+  if (!env.ENABLE_BACKGROUND_JOBS) {
+    const inlineWorkerId = generateWorkerId();
+    const claimed = await claimAuditRunLock(result.auditRun._id.toString(), inlineWorkerId);
+
+    if (claimed) {
+      try {
+        const execResult = await executeAudit(claimed._id.toString(), {
+          lockOwner: inlineWorkerId,
+          lockVersion: claimed.lockVersion,
+        });
+
+        if (execResult.status === 'completed' && env.AI_ENABLED && execResult.reportId) {
+          await generateRecommendationsForReport(execResult.reportId).catch((err) => {
+            console.warn('[inline-ai] Failed to generate AI recommendations:', err);
+          });
+        }
+
+        sendSuccess(
+          res,
+          execResult.status === 'completed' ? HTTP_STATUS.OK : 202,
+          execResult.status === 'completed'
+            ? 'Audit completed successfully.'
+            : execResult.errorMessage ?? 'Audit finished with issues.',
+          {
+            reused: result.reused,
+            auditRun: {
+              id: claimed._id.toString(),
+              websiteId: claimed.websiteId.toString(),
+              status: execResult.status,
+              overallScore: execResult.overallScore ?? null,
+              priority: claimed.priority,
+              scheduledFor: claimed.scheduledFor,
+              attemptCount: claimed.attemptCount,
+            },
+          },
+        );
+        return;
+      } finally {
+        await releaseAuditRunLock(claimed._id, inlineWorkerId, claimed.lockVersion);
+      }
+    }
+  }
+
   await enqueueAuditJob(result.auditRun._id.toString(), result.auditRun.priority);
 
   sendSuccess(

@@ -3,6 +3,7 @@ import { env } from '../config/env';
 import { ERROR_CODES, HTTP_STATUS } from '../constants/http';
 import { enqueueAIRecommendationJob } from '../jobs/agenda.config';
 import { AIRecommendation, AuditReport, Subscription, Website } from '../models';
+import { generateRecommendationsForReport } from '../services/ai/ai.service';
 import {
   canGenerateAIRecommendations,
   getJobPriority,
@@ -102,6 +103,16 @@ export const triggerAuditAIController = asyncHandler(async (req, res) => {
     sendSuccess(res, HTTP_STATUS.OK, 'Existing AI analysis returned', {
       reused: true,
       status: existing.status,
+      auditReportId: report._id.toString(),
+    });
+    return;
+  }
+
+  if (!env.ENABLE_BACKGROUND_JOBS) {
+    const aiResult = await generateRecommendationsForReport(report._id.toString());
+    sendSuccess(res, HTTP_STATUS.OK, 'AI recommendation analysis completed.', {
+      reused: aiResult.cached ?? false,
+      status: aiResult.status,
       auditReportId: report._id.toString(),
     });
     return;

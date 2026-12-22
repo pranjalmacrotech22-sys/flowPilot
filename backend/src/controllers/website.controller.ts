@@ -1,0 +1,71 @@
+import type { Request } from 'express';
+import { HTTP_STATUS } from '../constants/http';
+import { listAudits } from '../services/dashboard.service';
+import { validatePublicWebsite } from '../services/website-validation.service';
+import {
+  createVerifiedWebsite,
+  pauseWebsite,
+  resumeWebsite,
+  softDeleteWebsite,
+  updateWebsite,
+} from '../services/website-management.service';
+import { sendSuccess } from '../utils/api-response';
+import { AppError } from '../utils/app-error';
+import { asyncHandler } from '../utils/async-handler';
+
+function requireUserId(req: Request): string {
+  if (!req.user) {
+    throw AppError.unauthorized();
+  }
+  return req.user.id;
+}
+
+export const validateWebsiteUrlController = asyncHandler(async (req, res) => {
+  const result = await validatePublicWebsite(req.body.url);
+  sendSuccess(res, HTTP_STATUS.OK, 'Website URL verified', result);
+});
+
+export const createWebsiteController = asyncHandler(async (req, res) => {
+  const website = await createVerifiedWebsite(requireUserId(req), req.body);
+  sendSuccess(
+    res,
+    HTTP_STATUS.CREATED,
+    'Website verified and added. Awaiting its first scheduled audit.',
+    { website },
+  );
+});
+
+export const updateWebsiteController = asyncHandler(async (req, res) => {
+  const website = await updateWebsite(
+    requireUserId(req),
+    String(req.params.id),
+    req.body,
+  );
+  sendSuccess(res, HTTP_STATUS.OK, 'Website updated', { website });
+});
+
+export const pauseWebsiteController = asyncHandler(async (req, res) => {
+  const website = await pauseWebsite(requireUserId(req), String(req.params.id));
+  sendSuccess(res, HTTP_STATUS.OK, 'Website monitoring paused', { website });
+});
+
+export const resumeWebsiteController = asyncHandler(async (req, res) => {
+  const website = await resumeWebsite(requireUserId(req), String(req.params.id));
+  sendSuccess(res, HTTP_STATUS.OK, 'Website monitoring resumed', { website });
+});
+
+export const deleteWebsiteController = asyncHandler(async (req, res) => {
+  const result = await softDeleteWebsite(requireUserId(req), String(req.params.id));
+  sendSuccess(res, HTTP_STATUS.OK, 'Website removed', result);
+});
+
+export const listWebsiteAuditsController = asyncHandler(async (req, res) => {
+  const page = Number(req.query.page ?? 1);
+  const limit = Number(req.query.limit ?? 10);
+  const data = await listAudits(requireUserId(req), {
+    page,
+    limit,
+    websiteId: String(req.params.id),
+  });
+  sendSuccess(res, HTTP_STATUS.OK, 'Website audit history retrieved', data);
+});

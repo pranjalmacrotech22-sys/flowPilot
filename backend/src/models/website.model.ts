@@ -8,19 +8,27 @@ import {
 } from '../constants/domain';
 import { PLAN_CONFIG } from '../constants/plans';
 
+export const WEBSITE_VALIDATION_STATUSES = ['verified', 'pending', 'failed'] as const;
+export type WebsiteValidationStatus = (typeof WEBSITE_VALIDATION_STATUSES)[number];
+
 export interface IWebsite {
   userId: Types.ObjectId;
   name: string;
   url: string;
   normalizedUrl: string;
+  finalUrl: string | null;
   hostname: string;
   status: WebsiteStatus;
   pauseReason: WebsitePauseReason | null;
   scheduleIntervalMinutes: number;
+  validationStatus: WebsiteValidationStatus;
+  lastValidatedAt: Date | null;
+  lastValidationStatusCode: number | null;
   lastAuditAt: Date | null;
   nextAuditAt: Date | null;
   lastAuditRunId: Types.ObjectId | null;
   latestOverallScore: number | null;
+  deletedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -53,6 +61,12 @@ const websiteSchema = new Schema<IWebsite>(
       trim: true,
       maxlength: 2048,
     },
+    finalUrl: {
+      type: String,
+      trim: true,
+      maxlength: 2048,
+      default: null,
+    },
     hostname: {
       type: String,
       required: true,
@@ -81,6 +95,22 @@ const websiteSchema = new Schema<IWebsite>(
         message: 'scheduleIntervalMinutes must be an integer',
       },
     },
+    validationStatus: {
+      type: String,
+      enum: WEBSITE_VALIDATION_STATUSES,
+      default: 'pending',
+      required: true,
+    },
+    lastValidatedAt: {
+      type: Date,
+      default: null,
+    },
+    lastValidationStatusCode: {
+      type: Number,
+      min: 100,
+      max: 599,
+      default: null,
+    },
     lastAuditAt: {
       type: Date,
       default: null,
@@ -100,6 +130,10 @@ const websiteSchema = new Schema<IWebsite>(
       min: AUDIT_LIMITS.MIN_SCORE,
       max: AUDIT_LIMITS.MAX_SCORE,
     },
+    deletedAt: {
+      type: Date,
+      default: null,
+    },
   },
   {
     timestamps: true,
@@ -107,13 +141,19 @@ const websiteSchema = new Schema<IWebsite>(
   },
 );
 
-// Prevent duplicate normalized URLs per user while allowing multiple users to monitor the same URL
-websiteSchema.index({ userId: 1, normalizedUrl: 1 }, { unique: true });
+// Prevent duplicate non-deleted normalized URLs per user; soft-deleted records allow re-creation
+websiteSchema.index(
+  { userId: 1, normalizedUrl: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { deletedAt: null },
+  },
+);
 
 // User website listings & deterministic oldest-first ordering for downgrade policy
-websiteSchema.index({ userId: 1, status: 1, createdAt: 1 });
+websiteSchema.index({ userId: 1, deletedAt: 1, status: 1, createdAt: 1 });
 
-// Efficient scheduler scan for active websites due for auditing
-websiteSchema.index({ status: 1, nextAuditAt: 1 });
+// Efficient scheduler scan for active non-deleted websites due for auditing
+websiteSchema.index({ status: 1, deletedAt: 1, nextAuditAt: 1 });
 
 export const Website: Model<IWebsite> = model<IWebsite>('Website', websiteSchema);

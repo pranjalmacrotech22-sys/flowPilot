@@ -35,6 +35,34 @@ const envSchema = z.object({
     .trim()
     .optional()
     .transform((value) => (value === '' ? undefined : value)),
+  BILLING_PROVIDER: z.enum(['razorpay', 'mock']).default('razorpay'),
+  BILLING_MODE: z.literal('test').default('test'),
+  BILLING_CURRENCY: z.literal('INR').default('INR'),
+  RAZORPAY_KEY_ID: z
+    .string()
+    .trim()
+    .optional()
+    .transform((value) => (value === '' ? undefined : value)),
+  RAZORPAY_KEY_SECRET: z
+    .string()
+    .trim()
+    .optional()
+    .transform((value) => (value === '' ? undefined : value)),
+  RAZORPAY_WEBHOOK_SECRET: z
+    .string()
+    .trim()
+    .optional()
+    .transform((value) => (value === '' ? undefined : value)),
+  RAZORPAY_PRO_PLAN_ID: z
+    .string()
+    .trim()
+    .optional()
+    .transform((value) => (value === '' ? undefined : value)),
+  RAZORPAY_BUSINESS_PLAN_ID: z
+    .string()
+    .trim()
+    .optional()
+    .transform((value) => (value === '' ? undefined : value)),
 });
 
 const parsedEnv = envSchema.safeParse(process.env);
@@ -53,6 +81,15 @@ const isTest = parsedEnv.data.NODE_ENV === 'test';
 
 if (isProduction && !parsedEnv.data.JWT_ACCESS_SECRET) {
   throw new Error('JWT_ACCESS_SECRET (>= 32 chars) is required in production.');
+}
+
+if (
+  parsedEnv.data.RAZORPAY_KEY_ID &&
+  !parsedEnv.data.RAZORPAY_KEY_ID.startsWith('rzp_test_')
+) {
+  throw new Error(
+    'Only Razorpay Test Mode keys (starting with rzp_test_) are allowed.',
+  );
 }
 
 const jwtAccessSecret =

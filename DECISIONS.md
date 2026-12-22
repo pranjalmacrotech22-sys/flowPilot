@@ -84,3 +84,31 @@ This document records the key architectural and technology choices made for **Fl
 - **Mocked email delivery:** `DevConsoleEmailProvider` logs reset links only in local development (never in production or test logs). Production deployment must plug in a real transactional email provider implementing the `EmailProvider` interface.
 - **Same-site vs cross-site cookies:** Defaults to `SameSite=Lax` with `Origin` allowlist checks (`verifyCsrfOrigin`). In production, prefer hosting frontend and API under the same parent site or reverse proxy so third-party cookie restrictions do not block refresh requests.
 - **Auth scaling:** `authenticate` verifies both session revocation and user status against MongoDB on each request for immediate revocation/disablement. At high scale, a short-lived Redis/LRU cache invalidated on revoke/disable can reduce primary DB reads.
+
+## 14. Dashboard Architecture & Data-Fetching Decisions (Phase 4)
+
+- **Lightweight fetch layer vs TanStack Query:** Uses typed service helpers on top of the existing single-flight Axios client with explicit loading, empty, and error states. Avoids extra bundle weight and dependency overhead for a three-day assessment while remaining easy to upgrade if client caching requirements expand.
+- **MongoDB aggregation for overview & trends:** `getDashboardOverview` and `getHealthTrends` compute real counts, latest-per-website issue totals, and date-bucketed score averages on the server using existing ownership indexes. Missing audit data returns `null` rather than `0` so new accounts are never misrepresented as failing.
+- **Score presentation bands:** Presentation-only classifications used in `ScoreRing`: `90–100` Excellent, `70–89` Good, `50–69` Needs improvement, `<50` Poor.
+- **Lazy-loaded charts:** Recharts `HealthTrendChart` is dynamically imported with `ssr: false` to keep initial route payloads lean and avoid SSR hydration warnings.
+- **Sidebar preference:** Only the non-sensitive boolean `flowpilot.sidebar.collapsed` is stored in `localStorage`.
+- **Implemented vs deferred:** Phase 4 delivers full read-only dashboard views, real profile/password/session management, and reusable dialogs. Website creation/SSRF crawling, Agenda scheduling, AI generation, and admin user mutations remain intentionally deferred.
+
+## 15. Subscription Billing & Webhook Decisions (Phase 5)
+
+- **Why Razorpay:** Native INR support, straightforward Test Mode subscriptions API, official Node.js SDK, and well-suited for the Edgelink assessment.
+- **Demo pricing assumptions:** Assignment PDF does not specify pricing. Configurable minor-unit placeholders are set to Free `0` paise (`₹0`), Pro `49900` paise (`₹499/mo`), and Business `149900` paise (`₹1,499/mo`).
+- **Provider abstraction:** `BillingProvider` separates `RazorpayBillingProvider` and `MockBillingProvider`. Both use the exact same checkout verification, webhook normalization, state machine, and entitlement services. The app never silently falls back to mock mode on Razorpay errors; mock mode requires explicit `BILLING_PROVIDER=mock`.
+- **Checkout & webhook verification:** Checkout uses the subscription-specific `HMAC_SHA256(payment_id|subscription_id)` format with `crypto.timingSafeEqual`. Webhooks mount `express.raw()` **before** `express.json()` so HMAC runs over exact request bytes.
+- **Webhook idempotency & out-of-order safety:** `WebhookEvent` enforces unique `(provider, providerEventId)` with atomic claims and 5-minute stale lock recovery. Events older than `lastProviderEventAt` are ignored to prevent state regressions.
+- **Payment failure & expiration policy:** `pending`/`halted` map to `past_due`; only `active` and unexpired `currentPeriodEnd` grant paid entitlements. Delayed webhooks cannot preserve paid access indefinitely.
+- **Upgrade/downgrade & cancellation:** Upgrades go through verified checkout. Downgrades apply deterministically inside a transaction via `applySubscriptionEntitlements` (oldest active websites kept, excess paused with `pauseReason = 'plan_limit'`). Cancellation defaults to `cancelAtCycleEnd: true`.
+- **Scaling & limitations:** High webhook bursts should eventually enqueue onto a durable worker after atomic ingestion. Live Razorpay checkout remains unverified until `rzp_test_*` credentials are provided.
+
+## 16. Website Management, URL Validation & SSRF Decisions (Phase 6)
+
+- **URL normalization scope:** Monitoring is scoped to the normalized starting URL (origin + path + query; fragments/default ports stripped; `https://` defaulted). Partial unique index `{ userId, normalizedUrl }` filtered by `{ deletedAt: null }` lets soft-deleted websites be re-added cleanly.
+- **No in-place URL editing:** Restricting `PATCH /websites/:id` to `name` and `scheduleIntervalMinutes` guarantees existing `AuditReport` records always correspond to the exact destination URL they crawled.
+- **Soft deletion:** Sets `deletedAt`, pauses monitoring, cancels queued `AuditRun` jobs, releases active quota immediately, and retains audit history.
+- **SSRF defense & DNS rebinding protection:** `secure-http-client.service.ts` resolves all DNS records via `dns.promises.lookup`, validates every IP via `ipaddr.js` (`range() === 'unicast'`, unwrapping IPv4-mapped IPv6), and pins the validated IP into Node's `http`/`https` `lookup` callback while preserving TLS SNI and certificate verification. Redirects are manually validated hop-by-hop (max 5).
+- **Optimistic UI:** Pause/resume updates optimistically with rollback on API errors; website creation waits for verified backend confirmation before displaying success.

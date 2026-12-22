@@ -72,3 +72,22 @@ export async function getMeRequest(): Promise<{
   >('/auth/me');
   return response.data.data;
 }
+
+export async function updateProfileRequest(name: string): Promise<AuthUser> {
+  const response = await apiClient.patch<ApiSuccessResponse<{ user: AuthUser }>>(
+    '/auth/profile',
+    { name },
+  );
+  return response.data.data.user;
+}
+
+export async function changePasswordRequest(payload: {
+  currentPassword: string;
+  newPassword: string;
+}): Promise<string> {
+  const response = await apiClient.post<ApiSuccessResponse<null>>(
+    '/auth/change-password',
+    payload,
+  );
+  return response.data.message;
+}

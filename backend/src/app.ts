@@ -7,6 +7,7 @@ import { globalErrorHandler, notFoundHandler } from './middlewares/error-handler
 import { apiRateLimiter } from './middlewares/rate-limiter';
 import { requestLogger } from './middlewares/request-logger';
 import { apiRouter } from './routes';
+import { razorpayWebhookRouter } from './routes/billing.routes';
 import { AppError } from './utils/app-error';
 
 export function createApp() {
@@ -32,6 +33,10 @@ export function createApp() {
   app.use(helmet());
   app.use(cors(corsOptions));
   app.use(requestLogger);
+
+  // Mount Razorpay webhook BEFORE express.json() so raw request bytes are preserved for HMAC verification
+  app.use(`${API_PREFIX}/billing`, razorpayWebhookRouter);
+
   app.use(express.json({ limit: env.BODY_SIZE_LIMIT }));
   app.use(express.urlencoded({ extended: true, limit: env.BODY_SIZE_LIMIT }));
 

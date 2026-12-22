@@ -78,7 +78,11 @@ export async function applySubscriptionEntitlements(
       const limits = getPlanLimits(effectivePlan);
       const minInterval = getMinimumScheduleInterval(effectivePlan);
 
-      const activeWebsites = await Website.find({ userId, status: 'active' })
+      const activeWebsites = await Website.find({
+        userId,
+        deletedAt: null,
+        status: 'active',
+      })
         .sort({ createdAt: 1, _id: 1 })
         .session(session);
 

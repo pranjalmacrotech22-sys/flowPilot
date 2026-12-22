@@ -3,18 +3,26 @@ import { DEFAULT_PLAN, PLAN_CONFIG, type PlanLimits } from '../constants/plans';
 
 /**
  * Returns the effective plan whose entitlements apply right now.
- * Only an `active` paid subscription grants paid entitlements; all other
- * lifecycle states (`pending`, `past_due`, `cancelled`, `expired`) fall back
+ * Only an `active` (and non-expired if `currentPeriodEnd` is set) paid
+ * subscription grants paid entitlements; all other lifecycle states fall back
  * to the Free plan until verified provider events restore active status.
  */
 export function resolveEffectivePlan(
   plan: SubscriptionPlan,
   status: SubscriptionStatus,
+  currentPeriodEnd?: Date | null,
+  now: Date = new Date(),
 ): SubscriptionPlan {
   if (plan === 'free') {
     return 'free';
   }
-  return status === 'active' ? plan : DEFAULT_PLAN;
+  if (status !== 'active') {
+    return DEFAULT_PLAN;
+  }
+  if (currentPeriodEnd && currentPeriodEnd.getTime() <= now.getTime()) {
+    return DEFAULT_PLAN;
+  }
+  return plan;
 }
 
 export function getPlanLimits(plan: SubscriptionPlan): PlanLimits {

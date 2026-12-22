@@ -46,7 +46,7 @@ export const PLAN_CONFIG: Readonly<Record<SubscriptionPlan, PlanLimits>> = {
     aiRecommendationsEnabled: true,
     priorityQueue: false,
     jobPriority: JOB_PRIORITIES.STANDARD,
-    demoMonthlyPriceMinor: 99900, // INR 999/month (configurable demo assumption)
+    demoMonthlyPriceMinor: 49900, // INR 499/month (configurable demo assumption)
     currency: 'INR',
   },
   business: {
@@ -57,7 +57,7 @@ export const PLAN_CONFIG: Readonly<Record<SubscriptionPlan, PlanLimits>> = {
     aiRecommendationsEnabled: true,
     priorityQueue: true,
     jobPriority: JOB_PRIORITIES.PRIORITY,
-    demoMonthlyPriceMinor: 299900, // INR 2,999/month (configurable demo assumption)
+    demoMonthlyPriceMinor: 149900, // INR 1,499/month (configurable demo assumption)
     currency: 'INR',
   },
 } as const;

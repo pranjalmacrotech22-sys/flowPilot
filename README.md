@@ -130,11 +130,33 @@ Full authentication and RBAC are implemented under `/api/v1/auth` and `/api/v1/a
 | `POST` | `/api/v1/auth/change-password` | Change password & revoke other sessions |
 | `GET` | `/api/v1/admin/verify` | Minimal admin-only RBAC verification endpoint |
 
+## Dashboard Routes & APIs (Phase 4)
+
+- **Protected routes:** `/dashboard`, `/dashboard/websites`, `/dashboard/websites/[id]`, `/dashboard/audits`, `/dashboard/recommendations`, `/dashboard/billing`, `/dashboard/settings`, `/dashboard/admin` (admin-only).
+- **Read-only dashboard APIs:** `/api/v1/dashboard/overview`, `/api/v1/dashboard/health-trends`, `/api/v1/dashboard/recent-audits`, `/api/v1/websites`, `/api/v1/websites/:id`, `/api/v1/audits`, `/api/v1/audits/:id`, `/api/v1/recommendations`, `/api/v1/billing/subscription`, `/api/v1/billing/usage`.
+- **No fabricated data:** Empty accounts show genuine `0` counts, `null` / `—` unavailable scores, and contextual empty states.
+
+## Subscription Billing (Phase 5)
+
+FlowPilot implements subscription billing using the official `razorpay` SDK in **Test Mode only** (plus an explicit `BILLING_PROVIDER=mock` fallback). See [docs/BILLING.md](docs/BILLING.md) for setup, state machine, sequence diagrams, webhook testing, and troubleshooting.
+
+- **Billing endpoints (`/api/v1/billing`):** `GET /plans`, `GET /subscription`, `GET /usage`, `GET /payments`, `POST /checkout`, `POST /verify`, `POST /change-plan`, `POST /cancel`, and `POST /webhooks/razorpay` (raw-body HMAC verified).
+- **Demo pricing (configurable assumptions):** Free `₹0/mo` (`0` paise), Pro `₹499/mo` (`49900` paise), Business `₹1,499/mo` (`149900` paise).
+- **Verification note:** Real Razorpay Test Mode checkout & live webhook delivery require your `rzp_test_*` keys and plan IDs in `backend/.env`. Do not set `rzp_live_*` keys — startup rejects live keys intentionally.
+
+## Website Management & SSRF Protection (Phase 6)
+
+Full website CRUD, live URL validation, and an SSRF-safe HTTP client are implemented under `/api/v1/websites` and `/dashboard/websites`. See [docs/WEBSITE-MANAGEMENT.md](docs/WEBSITE-MANAGEMENT.md).
+
+- **Endpoints:** `GET /`, `POST /validate`, `POST /`, `GET /:id`, `PATCH /:id`, `DELETE /:id`, `POST /:id/pause`, `POST /:id/resume`, `GET /:id/audits`.
+- **SSRF defense:** `ipaddr.js` public-IP validation across IPv4/IPv6/IPv4-mapped IPv6, mixed DNS rejection, DNS pinning (`lookup` override), TLS verification, manual redirect hops (max 5), timeouts, and decompressed response size caps.
+
 ## Implementation Status
 
 - [x] Phase 1: Project foundation, design system, health API, testing, CI, docs
 - [x] Phase 2: Database models, indexes, plan policies, downgrade & quota services, seed script, replica-set DB tests
 - [x] Phase 3: Authentication, refresh token rotation, reuse detection, RBAC, password reset, auth UI, protected dashboard
-- [ ] Phase 4: Websites management, dashboard analytics, crawler, and audit pipeline
-- [ ] Phase 5: Scheduled audits (Agenda) and AI recommendations (Gemini)
-- [ ] Phase 6: Subscription billing (Razorpay Test Mode) and production hardening
+- [x] Phase 4: Premium SaaS dashboard shell, 8 protected routes, read-only aggregation APIs, reusable widgets, Recharts trends
+- [x] Phase 5: Subscription billing, Razorpay Test Mode provider, mock fallback, raw-body webhooks, idempotency, billing UI
+- [x] Phase 6: Website management, live URL validation, SSRF-safe HTTP client, soft deletion, optimistic pause/resume UI
+- [ ] Phase 7: Website Audit Engine, SEO/Perf/A11y analysis, Agenda scheduler, and Groq AI recommendations

@@ -16,6 +16,9 @@ export interface ISubscription {
   provider: PaymentProvider;
   providerCustomerId: string | null;
   providerSubscriptionId: string | null;
+  pendingPlan: SubscriptionPlan | null;
+  pendingProviderSubscriptionId: string | null;
+  pendingCheckoutCreatedAt: Date | null;
   currentPeriodStart: Date | null;
   currentPeriodEnd: Date | null;
   cancelAtPeriodEnd: boolean;
@@ -60,6 +63,20 @@ const subscriptionSchema = new Schema<ISubscription>(
     providerSubscriptionId: {
       type: String,
       trim: true,
+      default: null,
+    },
+    pendingPlan: {
+      type: String,
+      enum: [...SUBSCRIPTION_PLANS, null],
+      default: null,
+    },
+    pendingProviderSubscriptionId: {
+      type: String,
+      trim: true,
+      default: null,
+    },
+    pendingCheckoutCreatedAt: {
+      type: Date,
       default: null,
     },
     currentPeriodStart: {

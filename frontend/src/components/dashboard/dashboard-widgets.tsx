@@ -153,6 +153,7 @@ export function StatusBadge({
     queued: 'warning',
     pending: 'warning',
     paused: 'warning',
+    stale: 'warning',
     past_due: 'warning',
     failed: 'destructive',
     disabled: 'destructive',

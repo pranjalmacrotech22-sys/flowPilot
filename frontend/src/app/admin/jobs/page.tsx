@@ -123,7 +123,7 @@ export default function AdminJobsPage() {
                       {formatDateTime(w.lastHeartbeatAt)}
                     </p>
                   </div>
-                  <StatusBadge status={w.isStale ? 'failed' : 'completed'} />
+                  <StatusBadge status={w.isStale ? 'stale' : 'active'} />
                 </li>
               ))}
             </ul>

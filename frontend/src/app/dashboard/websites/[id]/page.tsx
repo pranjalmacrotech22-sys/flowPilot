@@ -92,15 +92,21 @@ export default function WebsiteDetailPage() {
     setIsTriggering(true);
     try {
       const result = await triggerWebsiteAuditRequest(data.website.id);
-      toast.success(
-        result.reused
-          ? 'An audit is already queued or in progress.'
-          : 'Audit queued for background execution.',
-      );
+      if (result.auditRun.status === 'completed') {
+        toast.success('Audit completed with scores and AI recommendations.');
+      } else if (result.auditRun.status === 'failed') {
+        toast.error('Audit finished with issues. Check Audit History for details.');
+      } else {
+        toast.success(
+          result.reused
+            ? 'An audit is already queued or in progress.'
+            : 'Audit queued for background execution.',
+        );
+      }
       await load(true);
     } catch (err) {
       toast.error(
-        err instanceof ApiClientError ? err.message : 'Could not queue audit.',
+        err instanceof ApiClientError ? err.message : 'Could not run audit.',
       );
     } finally {
       setIsTriggering(false);
@@ -162,19 +168,25 @@ export default function WebsiteDetailPage() {
             <Button
               size="sm"
               variant="outline"
-              disabled={isTriggering || website.status !== 'active' || Boolean(activeRun)}
+              disabled={
+                isTriggering ||
+                website.status !== 'active' ||
+                activeRun?.status === 'running'
+              }
               onClick={() => void handleRunAudit()}
             >
               {isTriggering ? (
-                <Spinner label="Queueing audit" />
+                <Spinner label="Running audit" />
               ) : (
                 <Play className="h-3.5 w-3.5" aria-hidden="true" />
               )}
-              {activeRun
-                ? activeRun.status === 'running'
+              {isTriggering
+                ? 'Running audit...'
+                : activeRun?.status === 'running'
                   ? 'Audit running...'
-                  : 'Audit queued'
-                : 'Run audit'}
+                  : activeRun?.status === 'queued'
+                    ? 'Run now'
+                    : 'Run audit'}
             </Button>
           </div>
         }

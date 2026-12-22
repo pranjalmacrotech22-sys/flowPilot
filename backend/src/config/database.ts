@@ -17,6 +17,8 @@ export function isDatabaseConfigured(): boolean {
   return Boolean(env.MONGODB_URI);
 }
 
+let connectionPromise: Promise<boolean> | null = null;
+
 export async function connectDatabase(): Promise<boolean> {
   if (!env.MONGODB_URI) {
     console.warn(
@@ -25,18 +27,32 @@ export async function connectDatabase(): Promise<boolean> {
     return false;
   }
 
-  try {
-    mongoose.set('strictQuery', true);
-    await mongoose.connect(env.MONGODB_URI, {
-      serverSelectionTimeoutMS: 5000,
-    });
-    console.info('[db] Connected to MongoDB.');
+  if (mongoose.connection.readyState === 1) {
     return true;
-  } catch (error) {
-    const message = error instanceof Error ? error.message : 'Unknown connection error';
-    console.error(`[db] MongoDB connection failed: ${message}`);
-    throw error;
   }
+
+  if (connectionPromise) {
+    return connectionPromise;
+  }
+
+  connectionPromise = (async () => {
+    try {
+      mongoose.set('strictQuery', true);
+      await mongoose.connect(env.MONGODB_URI!, {
+        serverSelectionTimeoutMS: 5000,
+      });
+      console.info('[db] Connected to MongoDB.');
+      return true;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Unknown connection error';
+      console.error(`[db] MongoDB connection failed: ${message}`);
+      throw error;
+    } finally {
+      connectionPromise = null;
+    }
+  })();
+
+  return connectionPromise;
 }
 
 export async function disconnectDatabase(): Promise<void> {

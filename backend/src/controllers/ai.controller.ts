@@ -108,7 +108,7 @@ export const triggerAuditAIController = asyncHandler(async (req, res) => {
     return;
   }
 
-  if (!env.ENABLE_BACKGROUND_JOBS) {
+  if (!env.ENABLE_BACKGROUND_JOBS || process.env.VERCEL === '1') {
     const aiResult = await generateRecommendationsForReport(report._id.toString());
     sendSuccess(res, HTTP_STATUS.OK, 'AI recommendation analysis completed.', {
       reused: aiResult.cached ?? false,

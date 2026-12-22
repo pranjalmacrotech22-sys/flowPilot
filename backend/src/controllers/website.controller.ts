@@ -83,9 +83,9 @@ export const listWebsiteAuditsController = asyncHandler(async (req, res) => {
 export const triggerWebsiteAuditController = asyncHandler(async (req, res) => {
   const result = await queueManualAudit(requireUserId(req), String(req.params.id));
 
-  // Serverless fallback (e.g. Vercel with ENABLE_BACKGROUND_JOBS=false):
+  // Serverless fallback (Vercel or when ENABLE_BACKGROUND_JOBS=false):
   // execute the audit & AI recommendation inline so evaluators see real results immediately.
-  if (!env.ENABLE_BACKGROUND_JOBS) {
+  if (!env.ENABLE_BACKGROUND_JOBS || process.env.VERCEL === '1') {
     const inlineWorkerId = generateWorkerId();
     const claimed = await claimAuditRunLock(result.auditRun._id.toString(), inlineWorkerId);
 

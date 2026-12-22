@@ -58,7 +58,7 @@ describe('Phase 5 Subscription Billing & Webhook Security', () => {
 
     expect(plans.find((p) => p.plan === 'free')).toMatchObject({
       demoMonthlyPriceMinor: 0,
-      maxWebsites: 1,
+      maxWebsites: 5,
       minAuditIntervalMinutes: 1440,
       aiRecommendationsEnabled: true,
       priorityQueue: false,
@@ -315,14 +315,14 @@ describe('Phase 5 Subscription Billing & Webhook Security', () => {
 
     expect(downRes.status).toBe(200);
     expect(downRes.body.data.action).toBe('downgraded');
-    expect(await Website.countDocuments({ userId: user.userId, status: 'active' })).toBe(1);
+    expect(await Website.countDocuments({ userId: user.userId, status: 'active' })).toBe(5);
     expect(
       await Website.countDocuments({
         userId: user.userId,
         status: 'paused',
         pauseReason: 'plan_limit',
       }),
-    ).toBe(39);
+    ).toBe(35);
 
     // Expired paid subscription resolves to Free even without webhook
     const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000);

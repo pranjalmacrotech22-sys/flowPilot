@@ -198,7 +198,7 @@ export function UsageProgress({
 
   return (
     <div className="space-y-1.5">
-      <div className="flex items-center justify-between text-xs">
+      <div className="flex items-center justify-between gap-3 text-xs">
         <span className="text-muted-foreground">{label}</span>
         <span className="font-medium text-foreground tabular-nums">
           {used} / {limit === null ? 'Unlimited' : limit}

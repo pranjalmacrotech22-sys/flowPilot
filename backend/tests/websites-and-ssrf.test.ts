@@ -150,13 +150,22 @@ describe('Phase 6 URL normalization, SSRF protection, and Website management', (
     expect(dup.status).toBe(409);
     expect(dup.body.error.code).toBe('DUPLICATE_WEBSITE');
 
-    // Free limit reached on second distinct website
-    const second = await request(app)
+    // Fill remaining 4 Free plan slots so total active websites = 5
+    for (let i = 2; i <= 5; i += 1) {
+      const extra = await request(app)
+        .post('/api/v1/websites')
+        .set('Authorization', `Bearer ${userA.token}`)
+        .send({ name: `Extra ${i}`, url: `https://extra-${i}.example.org` });
+      expect(extra.status).toBe(201);
+    }
+
+    // Free limit reached on 6th distinct website
+    const sixth = await request(app)
       .post('/api/v1/websites')
       .set('Authorization', `Bearer ${userA.token}`)
       .send({ name: 'IANA', url: 'https://www.iana.org' });
-    expect(second.status).toBe(403);
-    expect(second.body.error.code).toBe('WEBSITE_LIMIT_REACHED');
+    expect(sixth.status).toBe(403);
+    expect(sixth.body.error.code).toBe('WEBSITE_LIMIT_REACHED');
 
     // Cross-user access denied
     const crossEdit = await request(app)
@@ -192,7 +201,7 @@ describe('Phase 6 URL normalization, SSRF protection, and Website management', (
       .delete(`/api/v1/websites/${siteId}`)
       .set('Authorization', `Bearer ${userA.token}`);
     expect(deleted.status).toBe(200);
-    expect(await Website.countDocuments({ userId: userA.userId, deletedAt: null })).toBe(0);
+    expect(await Website.countDocuments({ userId: userA.userId, deletedAt: null })).toBe(4);
 
     const recreated = await request(app)
       .post('/api/v1/websites')

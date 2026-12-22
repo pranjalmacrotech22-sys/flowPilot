@@ -30,7 +30,7 @@ export const PLAN_CONFIG: Readonly<Record<SubscriptionPlan, PlanLimits>> = {
   free: {
     plan: 'free',
     displayName: 'Free',
-    maxWebsites: 1,
+    maxWebsites: 5,
     minAuditIntervalMinutes: 1440, // 24 hours
     aiRecommendationsEnabled: true,
     priorityQueue: false,

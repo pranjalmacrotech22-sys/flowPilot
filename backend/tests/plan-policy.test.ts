@@ -14,7 +14,7 @@ import {
 describe('Centralized subscription plan policy', () => {
   it('defines exact assignment limits with serializable unlimited value', () => {
     expect(getPlanLimits('free')).toMatchObject({
-      maxWebsites: 1,
+      maxWebsites: 5,
       minAuditIntervalMinutes: 1440,
       aiRecommendationsEnabled: true,
       priorityQueue: false,
@@ -38,8 +38,9 @@ describe('Centralized subscription plan policy', () => {
 
   it('enforces website limits across Free, Pro, and Business plans', () => {
     expect(canAddWebsite('free', 0)).toBe(true);
-    expect(canAddWebsite('free', 1)).toBe(false);
-    expect(canActivateWebsite('free', 1)).toBe(false);
+    expect(canAddWebsite('free', 4)).toBe(true);
+    expect(canAddWebsite('free', 5)).toBe(false);
+    expect(canActivateWebsite('free', 5)).toBe(false);
 
     expect(canAddWebsite('pro', 9)).toBe(true);
     expect(canAddWebsite('pro', 10)).toBe(false);

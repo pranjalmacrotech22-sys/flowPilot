@@ -356,13 +356,14 @@ describe('MongoDB models and Phase 2 business rules', () => {
 
     const firstPass = await applySubscriptionEntitlements(user._id);
     expect(firstPass.effectivePlan).toBe('free');
-    expect(firstPass.keptActiveWebsiteIds).toEqual([oldestSite._id.toString()]);
-    expect(firstPass.pausedWebsiteIds).toHaveLength(39);
-    expect(firstPass.adjustedScheduleWebsiteIds).toEqual([oldestSite._id.toString()]);
+    expect(firstPass.keptActiveWebsiteIds).toHaveLength(5);
+    expect(firstPass.keptActiveWebsiteIds[0]).toBe(oldestSite._id.toString());
+    expect(firstPass.pausedWebsiteIds).toHaveLength(35);
+    expect(firstPass.adjustedScheduleWebsiteIds).toHaveLength(5);
 
     // Repeated downgrade pass is strictly idempotent
     const secondPass = await applySubscriptionEntitlements(user._id);
-    expect(secondPass.keptActiveWebsiteIds).toEqual([oldestSite._id.toString()]);
+    expect(secondPass.keptActiveWebsiteIds).toHaveLength(5);
     expect(secondPass.pausedWebsiteIds).toHaveLength(0);
     expect(secondPass.adjustedScheduleWebsiteIds).toHaveLength(0);
 
@@ -374,7 +375,7 @@ describe('MongoDB models and Phase 2 business rules', () => {
         status: 'paused',
         pauseReason: 'plan_limit',
       }),
-    ).toBe(39);
+    ).toBe(35);
     expect(await AIRecommendation.countDocuments({ userId: user._id })).toBe(1);
 
     // Oldest site schedule raised to Free minimum (1440 minutes)
@@ -388,7 +389,7 @@ describe('MongoDB models and Phase 2 business rules', () => {
     expect(pausedCheck.aiEnabled).toBe(true);
 
     // Upgrading back does NOT auto-reactivate manually paused websites
-    const manualSite = insertedSites[1]!;
+    const manualSite = insertedSites[10]!;
     await Website.updateOne(
       { _id: manualSite._id },
       { $set: { pauseReason: 'manual' } },
@@ -410,6 +411,19 @@ describe('MongoDB models and Phase 2 business rules', () => {
     });
     await ensureDefaultSubscription(user._id);
 
+    // Seed 4 active websites so the next two concurrent creates race for slot #5
+    await Website.insertMany(
+      [1, 2, 3, 4].map((n) => ({
+        userId: user._id,
+        name: `Existing ${n}`,
+        url: `https://existing-${n}.example.com`,
+        normalizedUrl: `https://existing-${n}.example.com`,
+        hostname: `existing-${n}.example.com`,
+        status: 'active',
+        scheduleIntervalMinutes: 1440,
+      })),
+    );
+
     const results = await Promise.allSettled([
       createWebsiteWithQuotaCheck({
         userId: user._id,
@@ -428,7 +442,7 @@ describe('MongoDB models and Phase 2 business rules', () => {
 
     expect(fulfilled).toHaveLength(1);
     expect(rejected).toHaveLength(1);
-    expect(await Website.countDocuments({ userId: user._id, status: 'active' })).toBe(1);
+    expect(await Website.countDocuments({ userId: user._id, status: 'active' })).toBe(5);
   });
 
   it('enforces refresh token expiration and single-use atomic password reset tokens', async () => {

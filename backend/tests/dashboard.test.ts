@@ -63,7 +63,7 @@ describe('Phase 4 Dashboard & read-only APIs', () => {
       issuesDetected: 0,
     });
     expect(res.body.data.usage.plan).toBe('free');
-    expect(res.body.data.usage.websiteLimit).toBe(1);
+    expect(res.body.data.usage.websiteLimit).toBe(5);
     expect(res.body.data.usage.aiRecommendationsEnabled).toBe(true);
     expect(res.body.data.recentAudits).toEqual([]);
     expect(res.body.data.websites).toEqual([]);
